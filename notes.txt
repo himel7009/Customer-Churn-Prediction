@@ -1,0 +1,120 @@
+Project Goal
+Predict whether a customer will leave a service or not
+
+Dataset link
+https://www.kaggle.com/datasets/wereouma/the-telco-churn-xls
+
+
+Simple RoadMap
+
+Dataset
+   ↓
+Understand data
+   ↓
+SQL
+   ↓
+EDA
+   ↓
+Cleaning
+   ↓
+Feature Engineering
+   ↓
+Train/Test Split
+   ↓
+Baseline ML
+   ↓
+Multiple ML Models
+   ↓
+Evaluation
+   ↓
+Feature Importance
+   ↓
+Neural Network
+   ↓
+Compare Models
+   ↓
+API
+
+Dataset Sources
+
+Kaggle,UCL,IBM Sample Dataset
+
+Telco Customer Chun dataset
+
+
+
+Learning Stacks
+
+1.Python
+
+NumPy basics
+Pandas
+functions
+modules
+file handling
+
+2.Data
+
+missing values
+duplicates
+categorical variables
+numerical variables
+outliers
+
+3.SQL
+
+SELECT
+WHERE
+GROUP BY
+HAVING
+ORDER BY
+JOIN
+aggregate functions
+subqueries
+
+4.Statistics
+
+mean
+median
+variance
+standard deviation
+distributions
+correlation
+
+5.ML
+
+supervised learning
+classification
+train/test split
+logistic regression
+decision trees
+random forest
+gradient boosting
+XGBoost
+cross-validation
+hyperparameter tuning
+
+6.Evaluation
+
+confusion matrix
+precision
+recall
+F1
+ROC-AUC
+
+7.DL
+
+tensors
+neural networks
+activation functions
+loss functions
+backpropagation
+optimizers
+epochs
+batches
+dropout
+
+
+Finished project should answer
+
+Which customers are likely to churn, and why?
