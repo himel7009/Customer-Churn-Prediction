@@ -1,6 +1,10 @@
 # 🎯 Customer Churn Intelligence & Retention Platform
 ### Enterprise Machine Learning, Deep Learning, and Production Serving System
 
+**Live demo:** https://himel7009.github.io/demos/churn/
+
+The champion model runs in your browser, nothing to install.
+
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg?logo=python&logoColor=white)](https://www.python.org/)
 [![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-1.7.2-F7931E.svg?logo=scikit-learn&logoColor=white)](https://scikit-learn.org/)
 [![XGBoost](https://img.shields.io/badge/XGBoost-3.2.0-EB5424.svg?logo=xgboost&logoColor=white)](https://xgboost.readthedocs.io/)
@@ -11,8 +15,6 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 > An end-to-end Machine Learning and Deep Learning system designed to identify high-risk customer attrition early, uncover the behavioral drivers of defection, and recommend targeted retention interventions with actionable business strategies.
-
-**[Try the live demo](https://himel7009.github.io/demos/churn/)**: the champion model runs in your browser, nothing to install.
 
 ---
 
