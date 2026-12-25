@@ -2,15 +2,17 @@
 ### Enterprise Machine Learning, Deep Learning, and Production Serving System
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg?logo=python&logoColor=white)](https://www.python.org/)
-[![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-1.3%2B-F7931E.svg?logo=scikit-learn&logoColor=white)](https://scikit-learn.org/)
-[![XGBoost](https://img.shields.io/badge/XGBoost-3.2%2B-EB5424.svg?logo=xgboost&logoColor=white)](https://xgboost.readthedocs.io/)
+[![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-1.7.2-F7931E.svg?logo=scikit-learn&logoColor=white)](https://scikit-learn.org/)
+[![XGBoost](https://img.shields.io/badge/XGBoost-3.2.0-EB5424.svg?logo=xgboost&logoColor=white)](https://xgboost.readthedocs.io/)
 [![TensorFlow](https://img.shields.io/badge/TensorFlow-2.20%2B-FF6F00.svg?logo=tensorflow&logoColor=white)](https://tensorflow.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.29%2B-FF4B4B.svg?logo=streamlit&logoColor=white)](https://streamlit.io/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.100%2B-009688.svg?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-1.50%2B-FF4B4B.svg?logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688.svg?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED.svg?logo=docker&logoColor=white)](https://www.docker.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 > An end-to-end Machine Learning and Deep Learning system designed to identify high-risk customer attrition early, uncover the behavioral drivers of defection, and recommend targeted retention interventions with actionable business strategies.
+
+**[Try the live demo](https://himel7009.github.io/demos/churn/)**: the champion model runs in your browser, nothing to install.
 
 ---
 
@@ -68,15 +70,15 @@ flowchart TD
 
 ## 🏆 Model Benchmark & Evaluation Leaderboard
 
-All models were evaluated on an **unseen holdout test set (2,000 records)** using **Stratified 5-Fold validation** to handle class imbalance (~20% churn rate):
+All models were evaluated on an **unseen holdout test set (2,000 records)** with a **stratified 80/20 split** to handle class imbalance (~20% churn rate):
 
 | Algorithm | Test Accuracy | Precision | Recall | F1-Score | ROC-AUC | Optimal F1 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **XGBoost Classifier (Champion)** 🏆 | **85.85%** | **0.6640** | **0.6167** | **0.6395** | **0.8631** | **0.6418** |
-| **Random Forest Classifier** | 84.60% | 0.6253 | 0.6069 | 0.6160 | 0.8599 | 0.6212 |
+| **XGBoost Classifier (Champion)** 🏆 | **85.85%** | **0.6640** | **0.6167** | **0.6395** | **0.8631** | **0.6447** |
+| **Random Forest Classifier** | 84.60% | 0.6253 | 0.6069 | 0.6160 | 0.8599 | 0.6226 |
 | **Gradient Boosting Classifier** | 86.45% | 0.7537 | 0.4963 | 0.5985 | 0.8570 | 0.6247 |
-| **Artificial Neural Network (ANN)** | 86.20% | 0.7549 | 0.4767 | 0.5843 | 0.8536 | 0.6189 |
-| **Logistic Regression (Baseline)** | 76.65% | 0.4554 | 0.7518 | 0.5672 | 0.8461 | 0.5672 |
+| **Artificial Neural Network (ANN)** | 86.05% | 0.7832 | 0.4349 | 0.5592 | 0.8586 | 0.6376 |
+| **Logistic Regression (Baseline)** | 76.65% | 0.4554 | 0.7518 | 0.5672 | 0.8461 | 0.6041 |
 
 > **Key Takeaway**: **XGBoost** achieved the highest overall **ROC-AUC (0.8631)** and the best harmonic balance between Precision (66.4%) and Recall (61.7%), successfully capturing high-risk churners without excessive false alarms.
 
@@ -108,7 +110,7 @@ The interactive web dashboard (`app.py`) provides a complete suite of retention 
    - Dynamic **Plotly Churn Probability Gauge** with color-coded risk tiers (**Low**, **Medium**, **High**).
    - Automated identification of customer-specific risk drivers and tailored **Retention Playbook Actions**.
 2. **📁 Batch Customer Scoring**:
-   - Upload any CSV of customer profiles to score thousands of accounts in seconds.
+   - Upload a CSV of customer profiles to score thousands of accounts in seconds. A file with missing columns or unknown values gets a clear message.
    - Summarized portfolio health: projected churn rate, total flagged churners, and high-risk count.
    - One-click export of scored predictions with attached risk labels.
 3. **📊 Exploratory Insights Dashboard**:
@@ -151,7 +153,7 @@ curl -X POST "http://localhost:8000/predict" \
 
 ```json
 {
-  "churn_probability": 0.5938,
+  "churn_probability": 0.6187,
   "churn_prediction": 1,
   "risk_level": "Medium",
   "urgency": "Monitor & Proactive Engagement (Next 14 Days)",
@@ -159,7 +161,7 @@ curl -X POST "http://localhost:8000/predict" \
     {
       "factor": "Age Demographic (45 years old)",
       "impact": "High Negative",
-      "detail": "Customers aged 40-65 have a 56% historical churn rate, often seeking wealth management and better digital yields."
+      "detail": "Customers aged 40-65 have a 37% historical churn rate, against 10% for younger customers, often seeking wealth management and better digital yields."
     },
     {
       "factor": "Single Product with High Balance (€85,000.00)",
@@ -205,8 +207,10 @@ source venv/bin/activate  # On Windows: venv\Scripts\activate
 # 3. Install dependencies
 pip install -r requirements.txt
 
-# 4. Train models & serialize artifacts (optional, pre-trained weights included)
+# 4. Retrain the models and run the tests (optional, pre-trained weights included)
+pip install -r requirements-train.txt
 python -m src.train
+pytest
 
 # 5. Launch the Streamlit Web Application
 streamlit run app.py
@@ -256,19 +260,19 @@ This repository is optimized for free 1-click cloud deployment:
 ```
 Customer-Churn-Prediction/
 ├── .streamlit/
-│   └── config.toml                  # Streamlit dark theme & port configurations
-├── data/                            # Datasets
-│   ├── Churn_Modelling.csv          # Bank customer dataset (10,000 records)
-│   └── dataset.xls                  # Telco customer dataset (20,000 records)
+│   └── config.toml                  # Streamlit theme and upload limit
+├── Churn_Modelling.csv              # Bank customer dataset (10,000 records)
+├── dataset.xls                      # Telco customer dataset (20,000 records)
 ├── models/                          # Serialized production models & metrics
 │   ├── best_model.pkl               # Champion model (XGBoost Classifier)
 │   ├── scaler.pkl                   # Production fitted StandardScaler
 │   ├── feature_names.json           # Trained feature schema & column ordering
 │   ├── ann_model.keras              # Deep Learning Artificial Neural Network
 │   └── model_metrics.json           # Comprehensive test benchmark metrics
-├── notebooks/                       # Annotated and fully executed Jupyter Notebooks
-│   ├── credit_card_churn_prediction.ipynb # End-to-end ML, DL (ANN), and visualizations
-│   └── DataAnalysis.ipynb           # Telco Churn EDA and Relational SQL queries
+├── credit_card_churn_prediction.ipynb # End-to-end ML, DL (ANN), and visualizations
+├── DataAnalysis.ipynb               # Telco Churn EDA and Relational SQL queries
+├── scripts/export_web_model.py      # Exports the champion model for the browser demo
+├── tests/                           # Prediction, API and dashboard checks
 ├── src/                             # Production modular source code
 │   ├── __init__.py
 │   ├── config.py                    # Global paths, constants, and hyperparameters
@@ -282,7 +286,8 @@ Customer-Churn-Prediction/
 ├── api.py                           # Production FastAPI microservice with Swagger docs
 ├── Dockerfile                       # Multi-platform production container
 ├── docker-compose.yml               # Unified multi-service orchestration
-├── requirements.txt                 # Pinned dependencies
+├── requirements.txt                 # What the dashboard and API need
+├── requirements-train.txt           # Extra packages for training and tests
 ├── ROADMAP.md                       # Comprehensive project roadmap & milestone tracker
 └── README.md                        # Project documentation & portfolio presentation
 ```
