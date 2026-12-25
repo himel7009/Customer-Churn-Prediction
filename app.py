@@ -18,7 +18,7 @@ from src.config import (
     METRICS_PATH,
     BANK_DATA_PATH,
 )
-from src.features import FeaturePipeline, engineer_features
+from src.features import FeaturePipeline
 from src.explain import explain_customer_risk
 
 st.set_page_config(
@@ -105,10 +105,10 @@ st.sidebar.caption("AI-Powered Retention & Risk Prevention")
 st.sidebar.markdown("---")
 
 st.sidebar.markdown("### 📌 Model Information")
-st.sidebar.info("""
+st.sidebar.info(f"""
 - **Champion Model**: XGBoost Classifier
-- **Test ROC-AUC**: 0.8631
-- **Test Accuracy**: 85.85%
+- **Test ROC-AUC**: {metrics["XGBoost"]["roc_auc"]:.4f}
+- **Test Accuracy**: {metrics["XGBoost"]["accuracy"]:.2%}
 - **Evaluation Metric**: Stratified ROC-AUC & F1
 """)
 
@@ -169,13 +169,12 @@ with tab1:
         "EstimatedSalary": estimated_salary,
     }
 
-    predict_btn = st.button("🚀 Calculate Churn Probability", type="primary", use_container_width=True)
+    predict_btn = st.button("🚀 Calculate Churn Probability", type="primary", width="stretch")
 
     if predict_btn:
         input_df = pd.DataFrame([customer_dict])
-        _, X_scaled = pipeline.transform(input_df)
-
-        prob = float(model.predict_proba(input_df if not hasattr(model, 'feature_importances_') else pipeline.transform(input_df)[0])[:, 1][0])
+        encoded_df, _ = pipeline.transform(input_df)
+        prob = float(model.predict_proba(encoded_df)[:, 1][0])
         explanation = explain_customer_risk(customer_dict, prob)
 
         st.markdown("---")
@@ -206,7 +205,7 @@ with tab1:
                 }
             ))
             gauge_fig.update_layout(height=300, margin=dict(l=20, r=20, t=50, b=20), paper_bgcolor="rgba(0,0,0,0)")
-            st.plotly_chart(gauge_fig, use_container_width=True)
+            st.plotly_chart(gauge_fig, width="stretch")
 
             risk_class = explanation["risk_level"].lower()
             st.markdown(f"### Classification: <span class='badge-{risk_class}'>{explanation['risk_level']} Risk ({prob:.1%})</span>", unsafe_allow_html=True)
@@ -250,11 +249,20 @@ with tab2:
     uploaded_file = st.file_uploader("Upload Customer CSV", type=["csv"])
 
     if uploaded_file is not None:
-        batch_df = pd.read_csv(uploaded_file)
+        # Anything can be uploaded here, so explain a bad file instead of crashing
+        try:
+            batch_df = pd.read_csv(uploaded_file)
+            if batch_df.empty:
+                raise ValueError("The file has no customers in it")
+            X_batch_encoded, _ = pipeline.transform(batch_df)
+        except (ValueError, UnicodeDecodeError) as e:
+            st.error(f"This file could not be scored. {e}")
+            uploaded_file = None
+
+    if uploaded_file is not None:
         st.write(f"Loaded **{len(batch_df)}** records for batch evaluation.")
 
         with st.spinner("Executing ML inference pipeline..."):
-            X_batch_encoded, _ = pipeline.transform(batch_df)
             probs = model.predict_proba(X_batch_encoded)[:, 1]
             preds = (probs >= 0.5).astype(int)
 
@@ -287,9 +295,9 @@ with tab2:
             title="Batch Customer Risk Tier Distribution"
         )
         fig_batch.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
-        st.plotly_chart(fig_batch, use_container_width=True)
+        st.plotly_chart(fig_batch, width="stretch")
 
-        st.dataframe(result_df, use_container_width=True)
+        st.dataframe(result_df, width="stretch")
 
         # Download scored CSV
         scored_csv = io.StringIO()
@@ -325,7 +333,7 @@ with tab3:
         )
         fig_geo.update_traces(texttemplate='%{text:.1f}%', textposition='outside')
         fig_geo.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", yaxis_title="Churn Rate (%)")
-        st.plotly_chart(fig_geo, use_container_width=True)
+        st.plotly_chart(fig_geo, width="stretch")
 
     with row1_c2:
         # Churn by Products
@@ -342,7 +350,7 @@ with tab3:
         )
         fig_prod.update_traces(texttemplate='%{text:.1f}%', textposition='outside')
         fig_prod.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", yaxis_title="Churn Rate (%)")
-        st.plotly_chart(fig_prod, use_container_width=True)
+        st.plotly_chart(fig_prod, width="stretch")
 
     row2_c1, row2_c2 = st.columns(2)
 
@@ -359,7 +367,7 @@ with tab3:
             labels={"Exited": "Exited (1=Yes, 0=No)"}
         )
         fig_age.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
-        st.plotly_chart(fig_age, use_container_width=True)
+        st.plotly_chart(fig_age, width="stretch")
 
     with row2_c2:
         # Active Member Churn
@@ -377,7 +385,7 @@ with tab3:
         )
         fig_act.update_traces(texttemplate='%{text:.1f}%', textposition='outside')
         fig_act.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", yaxis_title="Churn Rate (%)")
-        st.plotly_chart(fig_act, use_container_width=True)
+        st.plotly_chart(fig_act, width="stretch")
 
     st.markdown("### 🧠 Executive Takeaways & Business Findings")
     st.markdown("""
@@ -407,7 +415,7 @@ with tab4:
             "Optimal F1": f"{m_data.get('optimal_f1', 0):.4f}"
         })
     bench_df = pd.DataFrame(table_rows)
-    st.dataframe(bench_df, use_container_width=True)
+    st.dataframe(bench_df, width="stretch")
 
     # ROC Curves
     st.markdown("#### 📈 Multi-Model ROC Curves")
@@ -436,7 +444,7 @@ with tab4:
         height=500,
         legend=dict(x=0.6, y=0.1)
     )
-    st.plotly_chart(roc_fig, use_container_width=True)
+    st.plotly_chart(roc_fig, width="stretch")
 
     # Feature Importance for Champion Model
     xgb_metrics = metrics.get("XGBoost", {})
@@ -455,7 +463,7 @@ with tab4:
             color_continuous_scale="Viridis"
         )
         fig_fi.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", height=550)
-        st.plotly_chart(fig_fi, use_container_width=True)
+        st.plotly_chart(fig_fi, width="stretch")
 
 st.markdown("---")
 st.caption("Developed by Himel Debnath • Customer Churn Prediction & Retention Analytics Platform")

@@ -37,7 +37,7 @@ def explain_customer_risk(customer_data: Dict[str, Any], churn_prob: float) -> D
         risk_factors.append({
             "factor": f"Age Demographic ({age} years old)",
             "impact": "High Negative",
-            "detail": "Customers aged 40-65 have a 56% historical churn rate, often seeking wealth management and better digital yields."
+            "detail": "Customers aged 40-65 have a 37% historical churn rate, against 10% for younger customers, often seeking wealth management and better digital yields."
         })
         retention_strategies.append("Propose dedicated financial advisory consultation and preferred retirement / investment yields.")
 

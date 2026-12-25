@@ -8,6 +8,7 @@ import joblib
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
+from tensorflow import keras
 from tensorflow.keras.callbacks import EarlyStopping
 
 from src.config import (
@@ -15,6 +16,7 @@ from src.config import (
     ANN_MODEL_PATH,
     METRICS_PATH,
     RANDOM_STATE,
+    TARGET_COL,
     TEST_SIZE,
 )
 from src.data_loader import load_bank_data
@@ -35,17 +37,16 @@ def train_and_evaluate_all():
 
     # 2. Preprocess & Feature Engineering
     print("\n[2/5] Running feature engineering & transformation pipeline...")
-    pipeline = FeaturePipeline()
-    X_df, X_scaled, y = pipeline.fit_transform(df)
-    pipeline.save()
-    print(f"Generated {X_df.shape[1]} engineered features: {list(X_df.columns)}")
-
-    # Split (stratified)
-    X_train_df, X_test_df, y_train, y_test = train_test_split(
-        X_df, y, test_size=TEST_SIZE, random_state=RANDOM_STATE, stratify=y
+    # Split first, so the scaler never sees the test customers
+    train_df, test_df = train_test_split(
+        df, test_size=TEST_SIZE, random_state=RANDOM_STATE, stratify=df[TARGET_COL]
     )
-    X_train_scaled = pipeline.scaler.transform(X_train_df)
-    X_test_scaled = pipeline.scaler.transform(X_test_df)
+    pipeline = FeaturePipeline()
+    X_train_df, X_train_scaled, y_train = pipeline.fit_transform(train_df)
+    X_test_df, X_test_scaled = pipeline.transform(test_df)
+    y_test = test_df[TARGET_COL].values
+    pipeline.save()
+    print(f"Generated {X_train_df.shape[1]} engineered features: {list(X_train_df.columns)}")
 
     # 3. Train Traditional ML Models
     print("\n[3/5] Training and benchmarking Machine Learning models...")
@@ -71,13 +72,16 @@ def train_and_evaluate_all():
 
         # Extract feature importances if available
         if hasattr(model, "feature_importances_"):
-            fi = dict(zip(X_df.columns, model.feature_importances_.tolist()))
+            fi = dict(zip(X_train_df.columns, model.feature_importances_.tolist()))
             # Sort descending
             fi_sorted = dict(sorted(fi.items(), key=lambda item: item[1], reverse=True))
             metrics["feature_importances"] = fi_sorted
 
         results[name] = metrics
         fitted_models[name] = model
+
+    # Same seed for the network, so a rerun gives the same benchmark
+    keras.utils.set_random_seed(RANDOM_STATE)
 
     # 4. Train Deep Learning ANN
     print("\n[4/5] Training Artificial Neural Network (Keras / TensorFlow)...")
@@ -150,12 +154,15 @@ def train_and_evaluate_all():
     print("=" * 70)
     print(summary_df.to_string(index=False))
     print("=" * 70)
-    print(f"Selected Production Champion Model: {best_name} (ROC-AUC: {best_auc:.4f})")
+    print(f"Best ROC-AUC: {best_name} ({best_auc:.4f})")
 
     # Save Champion Model
-    champion_model = fitted_models.get(best_name, fitted_models["XGBoost"])
+    # The app and API pass unscaled features, which only the tree models accept
+    tree_models = [n for n in fitted_models if n != "Logistic Regression"]
+    champion_name = max(tree_models, key=lambda n: results[n]["roc_auc"])
+    champion_model = fitted_models[champion_name]
     joblib.dump(champion_model, BEST_MODEL_PATH)
-    print(f"Saved production model to {BEST_MODEL_PATH}")
+    print(f"Saved production model ({champion_name}) to {BEST_MODEL_PATH}")
 
     # Save metrics JSON
     with open(METRICS_PATH, "w") as f:
