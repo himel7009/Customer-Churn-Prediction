@@ -3,10 +3,11 @@ FastAPI Production Microservice for Customer Churn Prediction.
 Includes Pydantic request validation, Swagger docs (/docs), and batch endpoints.
 """
 import json
-from typing import List, Dict, Any, Optional
+from contextlib import asynccontextmanager
+from typing import Any, Dict, List, Literal
 import joblib
 import pandas as pd
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -19,53 +20,47 @@ from src.config import (
 from src.features import FeaturePipeline
 from src.explain import explain_customer_risk
 
+# Loaded once when the service starts
+state: Dict[str, Any] = {}
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    state["model"] = joblib.load(BEST_MODEL_PATH)
+    state["pipeline"] = FeaturePipeline().load(SCALER_PATH, FEATURE_NAMES_PATH)
+    with open(METRICS_PATH, "r") as f:
+        state["metrics"] = json.load(f)
+    yield
+    state.clear()
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="Customer Churn Prediction API",
     description="High-performance ML microservice predicting customer attrition and retention recommendations.",
     version="1.0.0",
 )
 
-# CORS
+# Open to any site, but without cookies: browsers refuse "*" with credentials
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Global model state
-state: Dict[str, Any] = {}
-
-def load_models_into_state():
-    if "model" not in state:
-        state["model"] = joblib.load(BEST_MODEL_PATH)
-        state["pipeline"] = FeaturePipeline().load(SCALER_PATH, FEATURE_NAMES_PATH)
-        with open(METRICS_PATH, "r") as f:
-            state["metrics"] = json.load(f)
-
-# Eagerly load models on module import
-try:
-    load_models_into_state()
-except Exception:
-    pass
-
-@app.on_event("startup")
-def startup_event():
-    load_models_into_state()
-
-
 class CustomerProfile(BaseModel):
-    CreditScore: int = Field(..., ge=300, le=850, description="Credit score between 300 and 850", example=650)
-    Geography: str = Field(..., description="Country of customer: France, Germany, or Spain", example="Germany")
-    Gender: str = Field(..., description="Gender: Female or Male", example="Female")
-    Age: int = Field(..., ge=18, le=100, description="Age in years", example=45)
-    Tenure: int = Field(..., ge=0, le=10, description="Tenure with the bank (years)", example=5)
-    Balance: float = Field(..., ge=0.0, description="Account balance in Euros", example=85000.0)
-    NumOfProducts: int = Field(..., ge=1, le=4, description="Number of bank products held (1-4)", example=1)
-    HasCrCard: int = Field(..., ge=0, le=1, description="1 if customer holds credit card, else 0", example=1)
-    IsActiveMember: int = Field(..., ge=0, le=1, description="1 if active member, else 0", example=0)
-    EstimatedSalary: float = Field(..., ge=0.0, description="Estimated annual salary in Euros", example=95000.0)
+    CreditScore: int = Field(..., ge=300, le=850, description="Credit score between 300 and 850", examples=[650])
+    Geography: Literal["France", "Germany", "Spain"] = Field(..., description="Country of customer: France, Germany, or Spain", examples=["Germany"])
+    Gender: Literal["Female", "Male"] = Field(..., description="Gender: Female or Male", examples=["Female"])
+    Age: int = Field(..., ge=18, le=100, description="Age in years", examples=[45])
+    Tenure: int = Field(..., ge=0, le=10, description="Tenure with the bank (years)", examples=[5])
+    Balance: float = Field(..., ge=0.0, description="Account balance in Euros", examples=[85000.0])
+    NumOfProducts: int = Field(..., ge=1, le=4, description="Number of bank products held (1-4)", examples=[1])
+    HasCrCard: int = Field(..., ge=0, le=1, description="1 if customer holds credit card, else 0", examples=[1])
+    IsActiveMember: int = Field(..., ge=0, le=1, description="1 if active member, else 0", examples=[0])
+    EstimatedSalary: float = Field(..., ge=0.0, description="Estimated annual salary in Euros", examples=[95000.0])
 
 
 class SinglePredictionResponse(BaseModel):
@@ -110,7 +105,7 @@ def health():
 @app.post("/predict", response_model=SinglePredictionResponse, tags=["Prediction"])
 def predict(customer: CustomerProfile):
     try:
-        data_dict = customer.dict()
+        data_dict = customer.model_dump()
         df = pd.DataFrame([data_dict])
         pipeline: FeaturePipeline = state["pipeline"]
         model = state["model"]
@@ -135,8 +130,10 @@ def predict(customer: CustomerProfile):
 
 @app.post("/batch-predict", response_model=BatchPredictionResponse, tags=["Prediction"])
 def batch_predict(customers: List[CustomerProfile]):
+    if not customers:
+        raise HTTPException(status_code=422, detail="Send at least one customer")
     try:
-        data_dicts = [c.dict() for c in customers]
+        data_dicts = [c.model_dump() for c in customers]
         df = pd.DataFrame(data_dicts)
         pipeline: FeaturePipeline = state["pipeline"]
         model = state["model"]

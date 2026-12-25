@@ -33,6 +33,13 @@ NUMERICAL_COLS = [
     "EstimatedSalary",
 ]
 
+# Every value the model knows, in training order. The first of each is the
+# baseline that one-hot encoding leaves out.
+CATEGORIES = {
+    "Geography": ["France", "Germany", "Spain"],
+    "Gender": ["Female", "Male"],
+}
+
 # Random Seed for reproducibility
 RANDOM_STATE = 42
 TEST_SIZE = 0.2
